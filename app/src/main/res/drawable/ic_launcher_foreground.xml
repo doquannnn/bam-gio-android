@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon: vòng tiến độ kiểu Google Health — khúc cam (Chuẩn bị) từ 12 giờ, khúc xanh (Tập),
+     rãnh nhạt; giữa là nút phát. Vùng an toàn adaptive icon: đường kính 66 trên 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFA8C7FA" android:strokeWidth="9"
+        android:pathData="M54,30 A24,24 0 1,1 53.99,30" />
+    <path android:strokeColor="#FF0B57D0" android:strokeWidth="9" android:strokeLineCap="round"
+        android:pathData="M74.78,42 A24,24 0 0,1 42,74.78" />
+    <path android:strokeColor="#FFE8710A" android:strokeWidth="9" android:strokeLineCap="round"
+        android:pathData="M54,30 A24,24 0 0,1 74.78,42" />
+    <path android:fillColor="#FF041E49"
+        android:pathData="M49.5,45.2v17.6c0,1 1.1,1.6 1.95,1.05l13.2,-8.8c0.75,-0.5 0.75,-1.6 0,-2.1l-13.2,-8.8c-0.85,-0.55 -1.95,0.05 -1.95,1.05z" />
+</vector>
