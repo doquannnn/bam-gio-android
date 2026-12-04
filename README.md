@@ -17,7 +17,7 @@ Material 3, giao diện theo design system của app **Google Health** (sáng v�
 | Màn Hoàn thành: tổng hiệp, thời gian, Go Again / Settings | Như iOS |
 | Đồng hồ tính từ mốc thời gian; mở lại app khôi phục đúng pha | Như iOS (`WorkoutSession` lưu epoch ms trong SharedPreferences) |
 | Tiếng tích 3-2-1 cuối mọi pha, thanh âm lượng, nút tắt tiếng, trộn với nhạc app khác | `TickPlayer` (AudioTrack, không xin audio focus nên Spotify/YouTube vẫn phát) |
-| Live Activity + Dynamic Island | Thông báo **Live Update** (Android 16+): chip đồng hồ trên thanh trạng thái, thẻ trên màn hình khoá, thanh tiến độ chia khúc màu pha, nút Pause/Skip. Máy cũ: thông báo thường có chronometer |
+| Live Activity + Dynamic Island | Thông báo **Live Update** (Android 16+): chip đồng hồ trên thanh trạng thái, thẻ trên màn hình khoá, thanh tiến độ kiểu thanh nhạc (màu pha, đầu thanh phát sáng, nhãn giờ hai đầu, lấp đầy mỗi giây), icon người đi bộ trên capsule, nút Pause/Skip. Máy cũ: thông báo thường có chronometer |
 | Phiên HealthKit giữ app chạy nền | Foreground service (`specialUse`) + wake lock một phần khi đang chạy |
 | Lưu buổi tập vào Sức khỏe (chỉ quyền ghi) | Lưu vào **Health Connect** (`WRITE_EXERCISE`, loại Strength training), công tắc "Save to Health Connect" |
 | Keep screen on khi đang tập và app mở | `View.keepScreenOn` |
@@ -97,3 +97,5 @@ Design system: [docs/android-ui-foundation.md](docs/android-ui-foundation.md).
   Bấm Giờ chạy nền trong cài đặt pin.
 - Live Update chỉ có trên Android 16+, và người dùng/hãng có thể tắt; khi đó vẫn là thông báo thường.
 - Màn hình AOD của ColorOS không hiện thẻ Live Update.
+- Đầu thanh phát sáng được bù vị trí theo số đo trên OPPO CPH2873 (ColorOS 17); máy/bản ColorOS
+  khác có thể lệch vài pixel (`ProgressArt.TIP_SHIFT_*`).

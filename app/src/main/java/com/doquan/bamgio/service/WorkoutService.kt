@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -34,7 +33,6 @@ import com.doquan.bamgio.model.activeWorkPhase
 import com.doquan.bamgio.model.nextDescription
 import com.doquan.bamgio.model.workoutTime
 import com.doquan.bamgio.ui.theme.BamDarkPhases
-import com.doquan.bamgio.ui.theme.BamLightPhases
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +40,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.floor
 import androidx.compose.ui.graphics.toArgb
 
 /**
@@ -49,7 +48,8 @@ import androidx.compose.ui.graphics.toArgb
  * HealthKit + audio nền + Live Activity của bản iOS:
  * - Thông báo "Live Update" (Android 16+ được ghim lên chip thanh trạng thái/màn hình khoá):
  *   tên pha, rep/hiệp, đồng hồ đếm ngược do hệ thống tự chạy (chronometer) và thanh tiến độ
- *   chia khúc theo màu pha. Chỉ đăng lại khi đổi pha hoặc người dùng điều khiển.
+ *   kiểu thanh nhạc (lấp đầy dần). Đang chạy thì đăng lại mỗi giây cho thanh tiến độ;
+ *   tạm dừng thì chỉ đăng lại khi người dùng điều khiển.
  * - Tiếng tích 3-2-1 cuối mỗi pha; wake lock một phần khi đang chạy để tiếng tích đúng giờ.
  * - Hết giờ: lưu Health Connect (qua store), báo hoàn thành rồi tự dừng.
  */
@@ -60,6 +60,8 @@ class WorkoutService : Service() {
     private val cues = CountdownCueTracker()
     private var wakeLock: PowerManager.WakeLock? = null
     private var renderedKey: String? = null
+    private var renderedPhase = -1
+    private val art by lazy { ProgressArt(this) }
     private var loopStarted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -136,11 +138,17 @@ class WorkoutService : Service() {
 
     private fun render(state: AppState, session: WorkoutSession, now: Long) {
         val phaseIndex = session.config.phases.indexOf(session.phase(now))
-        val key = "${session.id}:${session.isPaused}:$phaseIndex:${session.accumulatedMs}:${session.startedAtMs}"
+        // Đăng lại mỗi giây khi đang chạy để thanh tiến độ lấp đầy dần;
+        // còn số giây đếm ngược vẫn do chronometer của hệ thống tự chạy.
+        val step = if (session.isPaused) -1 else session.elapsed(now).toInt()
+        val key = "${session.id}:${session.isPaused}:$phaseIndex:${session.accumulatedMs}:${session.startedAtMs}:$step"
         if (key == renderedKey) return
         renderedKey = key
-        Log.i(TAG, "Publish R${session.phase(now)?.rep} S${session.phase(now)?.set} paused=${session.isPaused} " +
-            "bg=${!isAppInForeground()} volume=${state.tickVolume}")
+        if (step <= 0 || renderedPhase != phaseIndex) {
+            Log.i(TAG, "Publish R${session.phase(now)?.rep} S${session.phase(now)?.set} paused=${session.isPaused} " +
+                "bg=${!isAppInForeground()} volume=${state.tickVolume}")
+        }
+        renderedPhase = phaseIndex
         notify(NOTIFICATION_ID, buildNotification(session, now))
     }
 
@@ -158,20 +166,16 @@ class WorkoutService : Service() {
         }
     }
 
-    private fun isDarkMode() =
-        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-
     private fun buildNotification(session: WorkoutSession, now: Long): Notification {
         val phase = session.phase(now)
         val config = session.config
         val phases = config.phases
-        val palette = if (isDarkMode()) BamDarkPhases else BamLightPhases
         val kind = phase?.kind ?: WorkoutPhaseKind.Work
         val position = phase?.let { config.repSetDescription(it, phases) } ?: ""
         val next = phase?.let { "Next: " + phases.nextDescription(it) } ?: ""
 
         val builder = NotificationCompat.Builder(this, CHANNEL_LIVE)
-            .setSmallIcon(R.drawable.ic_stat_timer)
+            .setSmallIcon(R.drawable.ic_stat_walk)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -199,21 +203,20 @@ class WorkoutService : Service() {
                 .setChronometerCountDown(true)
         }
 
-        // Thanh tiến độ chia khúc theo pha (giống timeline trong app). Quá nhiều khúc thì gộp.
-        val style = NotificationCompat.ProgressStyle().setStyledByProgress(false)
-        if (phases.size <= MAX_SEGMENTS) {
-            phases.forEach { p ->
-                style.addProgressSegment(
-                    NotificationCompat.ProgressStyle.Segment(maxOf(1, p.duration.toInt()))
-                        .setColor(palette[p.kind].accent.toArgb())
-                )
-            }
-        } else {
-            style.addProgressSegment(
+        // Thanh tiến độ kiểu thanh nhạc YouTube Music: một rãnh liền, phần đã qua sáng màu pha
+        // (pastel của bảng tối, vì thẻ Live Update luôn nền kính tối), phần còn lại nhạt
+        // (styledByProgress); đầu thanh phát sáng và nhãn giờ hai đầu do ProgressArt vẽ.
+        // Đăng lại mỗi giây nên thanh lấp đầy dần.
+        val accent = BamDarkPhases[kind].accent.toArgb()
+        val style = NotificationCompat.ProgressStyle()
+            .setStyledByProgress(true)
+            .addProgressSegment(
                 NotificationCompat.ProgressStyle.Segment(maxOf(1, session.totalSeconds.toInt()))
-                    .setColor(palette.work.accent.toArgb())
+                    .setColor(accent)
             )
-        }
+            .setProgressTrackerIcon(art.glowTip(accent))
+            .setProgressStartIcon(art.timeLabel(workoutTime(floor(session.elapsed(now)))))
+            .setProgressEndIcon(art.timeLabel(workoutTime(session.totalSeconds)))
         style.setProgress(session.elapsed(now).toInt())
         builder.setStyle(style)
 
@@ -292,7 +295,6 @@ class WorkoutService : Service() {
         const val CHANNEL_DONE = "workout_done"
         const val NOTIFICATION_ID = 1
         const val DONE_NOTIFICATION_ID = 2
-        private const val MAX_SEGMENTS = 60
         const val ACTION_TOGGLE_PAUSE = "com.doquan.bamgio.TOGGLE_PAUSE"
         const val ACTION_SKIP = "com.doquan.bamgio.SKIP"
 
