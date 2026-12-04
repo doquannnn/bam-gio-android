@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản debug cài song song với bản chính: đổi tên để không nhầm hai icon trên màn hình chính. -->
+<resources>
+    <string name="app_name" translatable="false">Bấm Giờ Dev</string>
+</resources>
