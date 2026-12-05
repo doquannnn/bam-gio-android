@@ -1,0 +1,69 @@
+# CI Android trên cloud (GitHub Actions): test logic, lint, build debug + release.
+# Chỉ kiểm tra và xuất APK debug để Quan cài thử; KHÔNG phát hành bản chính.
+# Bản chính dùng workflow "Android Release" (chạy tay sau khi Quan duyệt).
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Chỉ ghi cache Gradle từ main, nhánh khác chỉ đọc.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # Runner có sẵn Android SDK (ANDROID_HOME) và đã chấp nhận licence;
+      # AGP tự tải platform/build-tools còn thiếu (compileSdk 37.2).
+      - name: Test logic + lint + build
+        run: >
+          ./gradlew --stacktrace
+          :app:testDebugUnitTest
+          :app:lintDebug
+          :app:assembleDebug
+          :app:assembleDebugAndroidTest
+          :app:assembleRelease
+
+      - name: Báo cáo test và lint
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # APK debug ("Bấm Giờ Dev", cài song song bản chính) + APK instrumentation
+      # để Quan cài lên máy thật và test theo README.
+      - name: APK debug để test trên máy thật
+        uses: actions/upload-artifact@v7
+        with:
+          name: bamgio-debug-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

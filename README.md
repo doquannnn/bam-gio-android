@@ -73,6 +73,18 @@ keyPassword=…
 
 Không có file này thì bản release ký bằng khoá debug (chỉ để cài thử).
 
+## CI/CD (GitHub Actions)
+
+- **Android CI** (`.github/workflows/android-ci.yml`): mỗi PR và mỗi push lên `main` chạy
+  `testDebugUnitTest`, `lintDebug`, build debug + androidTest + release (ký khoá debug, chỉ để
+  kiểm tra R8). Artifact `bamgio-debug-<sha>` chứa APK "Bấm Giờ Dev" và APK instrumentation để
+  cài lên máy thật theo mục trên; artifact `reports` chứa báo cáo test/lint.
+- **Android Release** (`.github/workflows/android-release.yml`): **chỉ chạy tay** (Actions →
+  Android Release → Run workflow, nhánh `main`, tick ô xác nhận) sau khi Quan đã test bản debug
+  và đồng ý. Ký bằng keystore trong secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; thiếu secret thì dừng, không ký khoá debug.
+  Xuất APK + AAB + `mapping.txt`. Không tự đăng lên cửa hàng.
+
 ## Cấu trúc
 
 ```

@@ -30,3 +30,5 @@ Hướng dẫn chính cho agent làm việc trong repo Android này. `CLAUDE.md`
 2. Cài lên máy thật và chạy instrumentation theo `README.md` (không dùng `connectedAndroidTest`,
    không dùng emulator).
 3. Ghi rõ phần chưa kiểm tra trên máy thật (chạy nền lâu, tối ưu pin của hãng, TalkBack…).
+4. CI (`android-ci.yml`) phải xanh trên PR. Bản chính chỉ build bằng workflow chạy tay
+   `android-release.yml` sau khi Quan duyệt; không thêm trigger tự động cho workflow này.
