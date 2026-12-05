@@ -26,7 +26,7 @@ Hướng dẫn chính cho agent làm việc trong repo Android này. `CLAUDE.md`
 
 ## Kiểm tra trước khi commit
 
-1. `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
-2. Cài lên máy thật và chạy instrumentation theo `README.md` (không dùng `connectedAndroidTest`,
+1. `scripts/ci-local.sh` (= `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`), xem `docs/ci-cd-local.md`
+2. `scripts/install-dev.sh`: cài bản Dev lên máy thật và chạy instrumentation (không dùng `connectedAndroidTest`,
    không dùng emulator).
 3. Ghi rõ phần chưa kiểm tra trên máy thật (chạy nền lâu, tối ưu pin của hãng, TalkBack…).
