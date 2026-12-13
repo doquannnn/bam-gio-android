@@ -67,6 +67,9 @@ class WorkoutFlowTest {
             store.setTickVolume(saved.tickVolume)
             store.setHealthMessage(null)
         }
+        // Store lưu bằng apply() (chạy nền), mà instrumentation tắt tiến trình ngay khi test xong:
+        // commit() rỗng để chờ cài đặt của người dùng được ghi xuống đĩa.
+        assertTrue(context.getSharedPreferences(com.doquan.bamgio.data.WorkoutStore.PREFS, 0).edit().commit())
     }
 
     @Test fun runsPausesSkipsAndFinishesInForegroundService() {
