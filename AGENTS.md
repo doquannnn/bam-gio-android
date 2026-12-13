@@ -11,7 +11,8 @@ Hướng dẫn chính cho agent làm việc trong repo Android này. `CLAUDE.md`
 
 - Đồng hồ tính từ mốc thời gian (epoch ms), không cộng dồn tick. Logic thời gian chỉ ở `model/`,
   có unit test JVM; mọi thay đổi hành vi phải thêm test tương ứng.
-- Thông báo Live Update: giây đếm ngược do chronometer của hệ thống tự chạy. Khi đang chạy,
+- Thông báo Live Update: giây đếm ngược do chronometer của hệ thống tự chạy; riêng thẻ ColorOS
+  app tự cập nhật số mỗi giây (để số to, nằm bên phải). Khi đang chạy,
   đăng lại tối đa mỗi giây một lần (thanh tiến độ lấp đầy dần); tạm dừng thì chỉ đăng lại
   khi người dùng điều khiển.
 - Chỉ xin quyền ghi Health Connect (`WRITE_EXERCISE`); không đọc dữ liệu sức khoẻ.
@@ -26,7 +27,7 @@ Hướng dẫn chính cho agent làm việc trong repo Android này. `CLAUDE.md`
 
 ## Kiểm tra trước khi commit
 
-1. `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`
-2. Cài lên máy thật và chạy instrumentation theo `README.md` (không dùng `connectedAndroidTest`,
+1. `scripts/ci-local.sh` (= `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease`), xem `docs/ci-cd-local.md`
+2. `scripts/install-dev.sh`: cài bản Dev lên máy thật và chạy instrumentation (không dùng `connectedAndroidTest`,
    không dùng emulator).
 3. Ghi rõ phần chưa kiểm tra trên máy thật (chạy nền lâu, tối ưu pin của hãng, TalkBack…).

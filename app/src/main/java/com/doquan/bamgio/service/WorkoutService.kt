@@ -8,9 +8,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.text.TextPaint
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -31,6 +34,7 @@ import com.doquan.bamgio.model.WorkoutPhaseKind
 import com.doquan.bamgio.model.WorkoutSession
 import com.doquan.bamgio.model.activeWorkPhase
 import com.doquan.bamgio.model.nextDescription
+import com.doquan.bamgio.model.spreadTitle
 import com.doquan.bamgio.model.workoutTime
 import com.doquan.bamgio.ui.theme.BamDarkPhases
 import kotlinx.coroutines.CoroutineScope
@@ -40,14 +44,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.floor
 import androidx.compose.ui.graphics.toArgb
 
 /**
  * Foreground service giữ buổi tập chạy khi khoá máy/ở app khác — thay vai trò phiên
  * HealthKit + audio nền + Live Activity của bản iOS:
  * - Thông báo "Live Update" (Android 16+ được ghim lên chip thanh trạng thái/màn hình khoá):
- *   tên pha, rep/hiệp, đồng hồ đếm ngược do hệ thống tự chạy (chronometer) và thanh tiến độ
+ *   tên pha, rep/hiệp, đồng hồ đếm ngược do hệ thống tự chạy (chronometer; riêng thẻ ColorOS
+ *   do app cập nhật mỗi giây để số to, nằm bên phải) và thanh tiến độ
  *   kiểu thanh nhạc (lấp đầy dần). Đang chạy thì đăng lại mỗi giây cho thanh tiến độ;
  *   tạm dừng thì chỉ đăng lại khi người dùng điều khiển.
  * - Tiếng tích 3-2-1 cuối mỗi pha; wake lock một phần khi đang chạy để tiếng tích đúng giờ.
@@ -203,9 +207,28 @@ class WorkoutService : Service() {
                 .setChronometerCountDown(true)
         }
 
+        // Thẻ ColorOS: chỉ còn "Work · R1 S2" và thời gian còn lại to ở bên phải, không icon.
+        // Đồng hồ hệ thống luôn bị vẽ nhỏ ở dòng hai, nên ở đây app tự cập nhật số mỗi giây.
+        if (phase != null && usesColorOsCard()) {
+            val active = phases.activeWorkPhase(phase)
+            val label = when {
+                session.isPaused -> "Paused"
+                kind.isRest -> "Rest"
+                else -> kind.title
+            }
+            val left = workoutTime(session.phaseSecondsLeft(now))
+            builder.setSmallIcon(R.drawable.ic_stat_blank)
+                .setContentTitle(spreadOnCard("$label · R${active.rep} S${active.set}", left))
+                .setContentText(null)
+                .setUsesChronometer(false)
+                .setShowWhen(false)
+                .setShortCriticalText(left)
+        }
+
         // Thanh tiến độ kiểu thanh nhạc YouTube Music: một rãnh liền, phần đã qua sáng màu pha
         // (pastel của bảng tối, vì thẻ Live Update luôn nền kính tối), phần còn lại nhạt
-        // (styledByProgress); đầu thanh phát sáng và nhãn giờ hai đầu do ProgressArt vẽ.
+        // (styledByProgress); đầu thanh phát sáng do ProgressArt vẽ. Không đặt nhãn giờ hai đầu:
+        // ColorOS ép vào ô vuông ~17dp nên chữ quá nhỏ; để thanh dài hết bề ngang như bản iOS.
         // Đăng lại mỗi giây nên thanh lấp đầy dần.
         val accent = BamDarkPhases[kind].accent.toArgb()
         val style = NotificationCompat.ProgressStyle()
@@ -215,8 +238,6 @@ class WorkoutService : Service() {
                     .setColor(accent)
             )
             .setProgressTrackerIcon(art.glowTip(accent))
-            .setProgressStartIcon(art.timeLabel(workoutTime(floor(session.elapsed(now)))))
-            .setProgressEndIcon(art.timeLabel(workoutTime(session.totalSeconds)))
         style.setProgress(session.elapsed(now).toInt())
         builder.setStyle(style)
 
@@ -227,6 +248,22 @@ class WorkoutService : Service() {
         )
         builder.addAction(R.drawable.ic_skip, "Skip", serviceIntent(ACTION_SKIP))
         return builder.build()
+    }
+
+    /** Thẻ Live Update của ColorOS (OPPO/OnePlus/realme); máy khác giữ bố cục chuẩn của Android. */
+    private fun usesColorOsCard() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            Build.MANUFACTURER.lowercase() in setOf("oppo", "oneplus", "realme") &&
+            getSystemService<NotificationManager>()?.canPostPromotedNotifications() == true
+
+    /** Chữ tiêu đề 20dp đậm, chừa 100dp cho lề thẻ và ô icon: đo trên CPH2873, quá mức này là rớt dòng. */
+    private fun spreadOnCard(left: String, time: String): String {
+        val metrics = resources.displayMetrics
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.DEFAULT, 700, false)
+            textSize = 20f * metrics.density
+        }
+        return spreadTitle(left, time, metrics.widthPixels - 100f * metrics.density, paint::measureText)
     }
 
     private fun postCompletion(session: WorkoutSession) {

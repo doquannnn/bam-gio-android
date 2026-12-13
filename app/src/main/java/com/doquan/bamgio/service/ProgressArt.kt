@@ -7,16 +7,14 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.graphics.Typeface
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 
 /**
  * Hình vẽ tay cho thanh tiến độ của thông báo Live Update, mô phỏng thanh nhạc trên thẻ
- * trình phát của ColorOS (YouTube Music): đầu thanh phát sáng có vệt kéo dài phía sau, và
- * nhãn giờ ở hai đầu. Live Update không cho view tuỳ biến nên vẽ thành bitmap làm icon
- * tracker/đầu/cuối của ProgressStyle.
+ * trình phát của ColorOS (YouTube Music): đầu thanh phát sáng có vệt kéo dài phía sau.
+ * Live Update không cho view tuỳ biến nên vẽ thành bitmap làm icon tracker của ProgressStyle.
  */
 internal class ProgressArt(private val context: Context) {
     private val density = context.resources.displayMetrics.density
@@ -64,32 +62,9 @@ internal class ProgressArt(private val context: Context) {
         IconCompat.createWithBitmap(bitmap)
     }
 
-    /**
-     * Nhãn giờ (vd "5:58") vẽ thành bitmap vuông: ColorOS cắt icon đầu/cuối thanh thành ô
-     * vuông, nên chữ được thu nhỏ cho vừa bề ngang và căn giữa theo chiều dọc.
-     */
-    fun timeLabel(text: String): IconCompat {
-        val size = (LABEL_BOX_DP * density).toInt()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = LABEL_COLOR
-            typeface = Typeface.create(Typeface.DEFAULT, 600, false)
-            fontFeatureSettings = "tnum"
-            textAlign = Paint.Align.CENTER
-            textSize = size.toFloat()
-        }
-        // Chữ chiếm tối đa bề ngang ô và không cao quá nửa ô.
-        paint.textSize *= minOf(size / paint.measureText(text), 0.5f)
-        val bitmap = createBitmap(size, size)
-        val fm = paint.fontMetrics
-        Canvas(bitmap).drawText(text, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, paint)
-        return IconCompat.createWithBitmap(bitmap)
-    }
-
     private companion object {
         const val TIP_DP = 28f
         const val TIP_SHIFT_X_DP = 2.3f
         const val TIP_SHIFT_Y_DP = 2.95f
-        const val LABEL_BOX_DP = 32f
-        val LABEL_COLOR = Color.argb(200, 255, 255, 255)
     }
 }

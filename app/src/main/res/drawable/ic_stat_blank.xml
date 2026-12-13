@@ -1,0 +1,6 @@
+<!-- Icon trong suốt: trên ColorOS thẻ Live Update không hiện hình, chỉ còn đồng hồ ở bên phải
+     (Android bắt buộc thông báo phải có small icon). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00FFFFFF" android:pathData="M0,0h24v24h-24z" />
+</vector>
